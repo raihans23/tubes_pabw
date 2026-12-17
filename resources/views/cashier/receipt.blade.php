@@ -1,0 +1,9 @@
+@extends('layouts.app')
+@section('title', 'Struk Transaksi')
+@section('heading', 'Struk Transaksi')
+@section('content')
+<div class="receipt-wrap"><section class="panel receipt-panel"><div class="receipt-brand"><img src="{{ asset('images/logo-transistock.webp') }}" alt="TransiStock"><div><h2>TransiStock</h2><small>Bukti Transaksi Penjualan</small></div></div><div class="receipt-code"><span>Kode Transaksi</span><strong>{{ $transaction->kode_transaksi }}</strong><small>{{ \Carbon\Carbon::parse($transaction->tanggal)->format('d F Y, H:i') }}</small></div><div class="receipt-meta"><div><small>Kasir</small><strong>{{ $transaction->nama_kasir }}</strong></div><div><small>Metode Pembayaran</small><strong>{{ $transaction->metode_pembayaran }}</strong></div></div>
+<div class="table-wrap"><table><thead><tr><th>Produk</th><th>Qty</th><th>Harga</th><th>Subtotal</th></tr></thead><tbody>@foreach($items as $item)<tr><td>{{ $item->nama_barang }}<small class="cell-sub">{{ $item->sku }}</small></td><td>{{ $item->qty }}</td><td>Rp {{ number_format($item->harga,0,',','.') }}</td><td>Rp {{ number_format($item->subtotal,0,',','.') }}</td></tr>@endforeach</tbody></table></div>
+<div class="receipt-totals"><div><span>Total</span><strong>Rp {{ number_format($transaction->total,0,',','.') }}</strong></div><div><span>Uang Diterima</span><strong>Rp {{ number_format($transaction->uang_diterima,0,',','.') }}</strong></div><div class="receipt-change"><span>Kembalian</span><strong>Rp {{ number_format($transaction->kembalian,0,',','.') }}</strong></div></div><div class="receipt-thanks">Terima kasih telah berbelanja.</div><div class="form-actions no-print"><a class="button button-light" href="{{ route('kasir.history') }}">Kembali ke Riwayat</a><button class="button button-soft" type="button" onclick="window.print()">Cetak Struk</button><a class="button button-primary" href="{{ route('kasir.pos') }}">Transaksi Baru</a></div>
+</section></div>
+@endsection
