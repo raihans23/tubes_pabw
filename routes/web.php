@@ -67,6 +67,7 @@ Route::prefix('kasir')->name('kasir.')->middleware('role:kasir')->group(function
     Route::delete('/cart/{id}', [CashierController::class, 'removeFromCart'])->whereNumber('id')->name('cart.remove');
     Route::delete('/cart', [CashierController::class, 'clearCart'])->name('cart.clear');
     Route::post('/checkout', [CashierController::class, 'checkout'])->name('checkout');
+    Route::post('/transactions/{id}/cancel', [CashierController::class, 'cancel'])->whereNumber('id')->name('transaction.cancel');
     Route::get('/receipt/{id}', [CashierController::class, 'receipt'])->whereNumber('id')->name('receipt');
     Route::get('/history', [CashierController::class, 'history'])->name('history');
     Route::get('/history/{id}', [CashierController::class, 'detail'])->whereNumber('id')->name('history.detail');

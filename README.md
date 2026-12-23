@@ -123,3 +123,171 @@ Gunakan password Anda sendiri (minimal 8 karakter). Jangan memakai contoh teks d
 
 - Source PHP native: `transistock 2.zip` (struktur UI, alur halaman, dan modul bisnis dipindahkan ke Controller, Route, dan Blade Laravel).
 - Database acuan: `basdat_tubes (2).sql` (skema, relasi, dan data awal). Dump SQL lama yang ada di ZIP tidak dipakai sebagai database utama karena Anda memberikan dump `basdat_tubes` terpisah sebagai sumber database terbaru.
+
+## REST API Transaksi (3 endpoint CRUD)
+
+Tiga endpoint terpisah untuk modul transaksi Kasir, semuanya memakai **Laravel API Controller**, **Form Request validation**, **relasi Eloquent**, middleware **`api.auth`** + **`api.role`**, dan **`DB::transaction`** untuk konsistensi data.
+
+| Endpoint | Resource | File Controller |
+|---|---|---|
+| `/api/v1/transactions` | Transactions API (data utama transaksi) | `app/Http/Controllers/Api/TransactionController.php` |
+| `/api/v1/transactions/{id_transaksi}/items` | Transaction Items API (detail barang) | `app/Http/Controllers/Api/TransactionItemController.php` |
+| `/api/v1/transactions/{id_transaksi}/payments` | Transaction Payments API (pembayaran) | `app/Http/Controllers/Api/TransactionPaymentController.php` |
+
+### Daftar route
+
+```
+GET|HEAD  /api/v1/transactions
+POST      /api/v1/transactions
+GET|HEAD  /api/v1/transactions/{id}
+PUT|PATCH /api/v1/transactions/{id}
+DELETE    /api/v1/transactions/{id}
+POST      /api/v1/transactions/{id}/finalize
+POST      /api/v1/transactions/{id}/cancel
+
+GET|HEAD  /api/v1/transactions/{id_transaksi}/items
+POST      /api/v1/transactions/{id_transaksi}/items
+GET|HEAD  /api/v1/transactions/{id_transaksi}/items/{id_detail}
+PUT|PATCH /api/v1/transactions/{id_transaksi}/items/{id_detail}
+DELETE    /api/v1/transactions/{id_transaksi}/items/{id_detail}
+
+GET|HEAD  /api/v1/transactions/{id_transaksi}/payments
+POST      /api/v1/transactions/{id_transaksi}/payments
+GET|HEAD  /api/v1/transactions/{id_transaksi}/payments/{id_pembayaran}
+PUT|PATCH /api/v1/transactions/{id_transaksi}/payments/{id_pembayaran}
+DELETE    /api/v1/transactions/{id_transaksi}/payments/{id_pembayaran}
+```
+
+### Autentikasi & role
+
+- Autentikasi memakai session login aplikasi (`auth_user`), sama seperti halaman web. Request API mengirim cookie session + header `X-CSRF-TOKEN` (nilai tersedia pada `<meta name="csrf-token">`).
+- Tanpa login → `401`. Role tidak sesuai → `403`.
+- **Kasir**: baca + tulis hanya untuk transaksi miliknya sendiri (`id_user` = user login).
+- **Admin & Manager**: hanya baca (`GET`); endpoint tulis ditolak `403`.
+
+### Aturan bisnis yang diterapkan
+
+- `total` transaksi selalu dihitung ulang sistem dari `SUM(detail_transaksi.subtotal)`.
+- `subtotal = qty × harga`, `harga` default diambil dari `barang.harga_jual`; `harga_modal` disimpan dari `barang.harga_modal`.
+- `kembalian = uang_diterima − jumlah` dihitung sistem (tidak pernah dari input).
+- Transaksi berstatus `DIPROSES` = draft/keranjang; stok kasir **belum** berkurang.
+- Pembayaran yang menutup total → transaksi otomatis `SELESAI` dan stok `KASIR` berkurang + tercatat di `riwayat_stok` (jenis `PENJUALAN`).
+- Pembatalan (`REFUND`) transaksi `SELESAI` mengembalikan stok kasir + tercatat di `riwayat_stok`.
+- `DELETE` permanen hanya untuk transaksi `DIPROSES`; transaksi `SELESAI`/`REFUND` ditolak `422`.
+- Semua perubahan memakai `DB::transaction` + `lockForUpdate()` pada baris stok.
+
+### Tabel database
+
+Tidak ada tabel duplikat. Yang dipakai adalah tabel asli `basdat_tubes`:
+`transaksi`, `detail_transaksi`, `stok_barang`, `riwayat_stok`, `notifikasi`, `barang`, `users`.
+
+Satu tabel tambahan `transaksi_pembayaran` dibuat lewat migration
+`database/migrations/2026_12_17_000001_create_transaksi_pembayaran_table.php`
+karena tabel `transaksi` hanya menyimpan satu kolom `metode_pembayaran` sehingga tidak dapat menampung CRUD pembayaran (termasuk pembayaran split). Migration ini juga menyalin data pembayaran transaksi lama.
+
+### Integrasi halaman Kasir (POS)
+
+`resources/views/cashier/pos.blade.php` + `public/assets/js/pos.js` memanggil ketiga endpoint tersebut:
+keranjang → `POST /api/v1/transactions` lalu `POST|PATCH|DELETE .../items`, dan tombol bayar → `POST .../payments`.
+Controller halaman Kasir (`app/Http/Controllers/CashierController.php`) memakai `App\Services\TransactionService` yang sama, sehingga form HTML tetap bekerja tanpa JavaScript.
+
+### Menjalankan tes
+
+```bash
+./vendor/bin/phpunit --filter=TransactionApiTest
+```
+
+## REST API Modul Admin
+
+Seluruh modul yang sebelumnya hanya tersedia lewat halaman web `/admin/...` kini juga punya REST API dengan **CRUD lengkap** (Create, Read, Update, Delete). Semua endpoint berada di bawah prefix `/api/v1/admin` dan **hanya bisa diakses role `admin`** (kasir & manager → `403`).
+
+### 1. Master data
+
+| Resource | Endpoint | Tabel |
+|---|---|---|
+| Barang | `/api/v1/admin/products` | `barang` |
+| Kategori | `/api/v1/admin/categories` | `kategori` |
+| Supplier | `/api/v1/admin/suppliers` | `supplier` |
+
+Masing-masing: `GET` (list + filter), `POST`, `GET /{id}`, `PUT|PATCH /{id}`, `DELETE /{id}`.
+
+- `GET /products?q=&id_kategori=&id_supplier=&status=&per_page=` — pencarian nama/SKU + filter.
+- `POST /products` menerima `stok_gudang` (opsional) untuk mengisi stok awal.
+- `DELETE` barang/kategori/supplier yang masih direferensikan data lain **tidak** dihapus permanen — statusnya diubah menjadi `NONAKTIF` agar histori tetap utuh (response tetap `200` dengan pesan penjelasan).
+
+### 2. Persediaan
+
+| Resource | Endpoint | Tabel |
+|---|---|---|
+| Barang masuk | `/api/v1/admin/incoming-stocks` | `barang_masuk` + `detail_barang_masuk` |
+| Barang keluar | `/api/v1/admin/outgoing-stocks` | `barang_keluar` + `detail_barang_keluar` |
+| Distribusi stok | `/api/v1/admin/distributions` | `distribusi_stok` + `detail_distribusi` |
+
+CRUD lengkap. Perubahan stok otomatis:
+
+- **Barang masuk** → stok `GUDANG` bertambah. Update/delete membalik dulu mutasi sebelumnya lalu menerapkan yang baru, jadi stok selalu konsisten.
+- **Barang keluar** → stok pada `lokasi_stok` (`GUDANG`/`KASIR`) berkurang; ditolak `422` bila stok tidak cukup.
+- **Distribusi** → stok `GUDANG` berkurang dan stok `KASIR` bertambah dalam satu transaksi database.
+
+Semua mutasi tercatat di `riwayat_stok` dengan `referensi_tabel` + `referensi_id` dokumennya.
+
+### 3. Pemesanan supplier
+
+`/api/v1/admin/purchases` (tabel `pemesanan` + `detail_pemesanan`), CRUD penuh, plus:
+
+- `POST /purchases/{id}/inspect` — periksa barang datang: isi `jumlah_diperiksa` & `jumlah_layak` per detail, sistem menghitung `jumlah_tidak_layak`, membuat `pemeriksaan_barang` + `barang_masuk`, menambah stok `GUDANG` untuk barang layak, lalu mengubah status PO menjadi `DITERIMA`.
+- `POST /purchases/{id}/cancel` — ubah status menjadi `DIBATALKAN` (hanya selama belum `DITERIMA`).
+
+Aturan: PO berstatus `DITERIMA` tidak dapat diubah, dihapus, atau diperiksa ulang (`422`).
+
+### 4. Monitoring & penyesuaian stok
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/v1/admin/stocks` | Daftar stok per barang & lokasi + total gudang/kasir |
+| `GET` | `/api/v1/admin/stocks/movements` | Riwayat mutasi stok (filter `id_barang`, `jenis`, `lokasi`, tanggal) |
+| `PUT` | `/api/v1/admin/stocks/{id_stok}` | Penyesuaian stok / stock opname (dicatat sebagai `PENYESUAIAN`) |
+
+### Ringkasan route
+
+```
+GET|HEAD  /api/v1/admin/products              POST /api/v1/admin/products
+GET|HEAD  /api/v1/admin/products/{id}         PUT|PATCH /api/v1/admin/products/{id}         DELETE /api/v1/admin/products/{id}
+GET|HEAD  /api/v1/admin/categories            POST /api/v1/admin/categories
+GET|HEAD  /api/v1/admin/categories/{id}       PUT|PATCH /api/v1/admin/categories/{id}       DELETE /api/v1/admin/categories/{id}
+GET|HEAD  /api/v1/admin/suppliers             POST /api/v1/admin/suppliers
+GET|HEAD  /api/v1/admin/suppliers/{id}        PUT|PATCH /api/v1/admin/suppliers/{id}        DELETE /api/v1/admin/suppliers/{id}
+GET|HEAD  /api/v1/admin/incoming-stocks       POST /api/v1/admin/incoming-stocks
+GET|HEAD  /api/v1/admin/incoming-stocks/{id}  PUT|PATCH /api/v1/admin/incoming-stocks/{id}  DELETE /api/v1/admin/incoming-stocks/{id}
+GET|HEAD  /api/v1/admin/outgoing-stocks       POST /api/v1/admin/outgoing-stocks
+GET|HEAD  /api/v1/admin/outgoing-stocks/{id}  PUT|PATCH /api/v1/admin/outgoing-stocks/{id}  DELETE /api/v1/admin/outgoing-stocks/{id}
+GET|HEAD  /api/v1/admin/distributions         POST /api/v1/admin/distributions
+GET|HEAD  /api/v1/admin/distributions/{id}    PUT|PATCH /api/v1/admin/distributions/{id}    DELETE /api/v1/admin/distributions/{id}
+GET|HEAD  /api/v1/admin/purchases             POST /api/v1/admin/purchases
+GET|HEAD  /api/v1/admin/purchases/{id}        PUT|PATCH /api/v1/admin/purchases/{id}        DELETE /api/v1/admin/purchases/{id}
+POST /api/v1/admin/purchases/{id}/inspect     POST /api/v1/admin/purchases/{id}/cancel
+GET|HEAD  /api/v1/admin/stocks                GET /api/v1/admin/stocks/movements
+PUT       /api/v1/admin/stocks/{id_stok}
+```
+
+Total: **40 route** untuk modul admin.
+
+### File utama
+
+| File | Isi |
+|---|---|
+| `routes/api.php` | Registrasi seluruh route API (transaksi + admin) |
+| `app/Http/Controllers/Api/Admin/*` | 8 controller (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, Stock) |
+| `app/Http/Requests/*` | 14 Form Request validasi admin |
+| `app/Http/Resources/*` | 8 API Resource (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, StockMovement) |
+| `app/Services/StockService.php` | Mutasi stok (masuk/keluar/distribusi) + `riwayat_stok` |
+| `app/Services/PurchaseService.php` | CRUD pemesanan + pemeriksaan barang datang |
+| `app/Models/*` | 9 model baru: BarangMasuk, BarangKeluar, DistribusiStok, Pemesanan, PemeriksaanBarang, dan detail-detailnya |
+| `tests/Feature/AdminApiTest.php` | 13 tes / 114 assertion untuk seluruh endpoint admin |
+
+### Menjalankan tes
+
+```bash
+./vendor/bin/phpunit --filter=AdminApiTest
+./vendor/bin/phpunit                     # 28 tes, 209 assertion
+```
