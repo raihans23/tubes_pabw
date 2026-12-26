@@ -41,4 +41,32 @@ document.addEventListener('DOMContentLoaded', () => {
         select.addEventListener('change', sync);
         sync();
     });
+
+    document.querySelectorAll('[data-password-toggle]').forEach((toggle) => {
+        const field = toggle.closest('.password-field');
+        const input = field?.querySelector('input');
+        if (!input) return;
+
+        const sync = () => {
+            const visible = input.type === 'text';
+            const label = visible ? 'Sembunyikan password' : 'Tampilkan password';
+            toggle.setAttribute('aria-pressed', visible ? 'true' : 'false');
+            toggle.setAttribute('aria-label', label);
+            toggle.setAttribute('title', label);
+        };
+
+        toggle.addEventListener('click', () => {
+            input.type = input.type === 'password' ? 'text' : 'password';
+            sync();
+            input.focus({ preventScroll: true });
+            const end = input.value.length;
+            try {
+                input.setSelectionRange(end, end);
+            } catch (error) {
+                // Beberapa browser tidak mengizinkan setSelectionRange pada input password.
+            }
+        });
+
+        sync();
+    });
 });

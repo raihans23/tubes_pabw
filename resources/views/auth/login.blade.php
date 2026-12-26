@@ -12,11 +12,20 @@
         @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
         @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
         <form method="POST" action="{{ route('login.submit') }}" class="form-stack">@csrf
-            <label>Email</label><input type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required autofocus>
-            <label>Password</label><input type="password" name="password" placeholder="Masukkan password" required>
+            <label for="email">Email</label>
+            <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="nama@email.com" required autofocus autocomplete="email">
+            <label for="password">Password</label>
+            <div class="password-field">
+                <input id="password" type="password" name="password" placeholder="Masukkan password" required autocomplete="current-password">
+                <button type="button" class="password-toggle" data-password-toggle aria-controls="password" aria-label="Tampilkan password" aria-pressed="false" title="Tampilkan password">
+                    <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a21.8 21.8 0 0 1 5.06-5.94"/><path d="M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a21.8 21.8 0 0 1-3.06 4.06"/><path d="M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>
+                </button>
+            </div>
             <button class="button button-primary button-block" type="submit">Masuk ke Dashboard <span>→</span></button>
         </form>
         <div class="login-foot">Akses sesuai akun Admin, Manager, atau Kasir.</div>
     </main>
+    <script src="{{ asset('assets/js/app.js') }}"></script>
 </body>
 </html>

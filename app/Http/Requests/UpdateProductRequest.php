@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Barang;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class UpdateProductRequest extends FormRequest
 {
@@ -25,6 +27,39 @@ class UpdateProductRequest extends FormRequest
             'harga_jual' => ['sometimes', 'numeric', 'min:0'],
             'status' => ['sometimes', Rule::in(['AKTIF', 'NONAKTIF'])],
             'foto' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * Pastikan harga jual tidak lebih kecil dari harga modal, termasuk saat
+     * update parsial (hanya salah satu harga yang dikirim).
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $barang = Barang::whereKey((int) $this->route('id'))->first();
+
+                if (!$barang) {
+                    return;
+                }
+
+                $hargaModal = $this->has('harga_modal')
+                    ? (float) $this->input('harga_modal')
+                    : (float) $barang->harga_modal;
+
+                $hargaJual = $this->has('harga_jual')
+                    ? (float) $this->input('harga_jual')
+                    : (float) $barang->harga_jual;
+
+                if ($hargaJual < $hargaModal) {
+                    $validator->errors()->add('harga_jual', 'Harga jual tidak boleh lebih kecil dari harga modal.');
+                }
+            },
         ];
     }
 

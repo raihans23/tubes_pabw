@@ -55,6 +55,17 @@ class StockController extends ApiController
 
     public function movements(Request $request): JsonResponse
     {
+        $rules = [
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_akhir' => ['nullable', 'date'],
+        ];
+
+        if ($request->filled('tanggal_mulai')) {
+            $rules['tanggal_akhir'][] = 'after_or_equal:tanggal_mulai';
+        }
+
+        $request->validate($rules);
+
         $rows = RiwayatStok::query()
             ->with(['barang', 'user'])
             ->when($request->filled('id_barang'), fn ($q) => $q->where('id_barang', (int) $request->input('id_barang')))

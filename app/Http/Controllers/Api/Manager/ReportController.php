@@ -19,10 +19,7 @@ class ReportController extends ApiController
 {
     public function sales(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'tanggal_mulai' => ['nullable', 'date'],
-            'tanggal_akhir' => ['nullable', 'date'],
-        ]);
+        $data = $this->validateRange($request);
 
         $from = $data['tanggal_mulai'] ?? now()->startOfMonth()->toDateString();
         $to = $data['tanggal_akhir'] ?? today()->toDateString();
@@ -69,10 +66,7 @@ class ReportController extends ApiController
 
     public function performance(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'tanggal_mulai' => ['nullable', 'date'],
-            'tanggal_akhir' => ['nullable', 'date'],
-        ]);
+        $data = $this->validateRange($request);
 
         $from = $data['tanggal_mulai'] ?? null;
         $to = $data['tanggal_akhir'] ?? null;
@@ -100,5 +94,23 @@ class ReportController extends ApiController
             'tanggal_mulai' => $from,
             'tanggal_akhir' => $to,
         ]);
+    }
+
+    /**
+     * Validasi rentang tanggal laporan: format tanggal valid dan tanggal akhir
+     * tidak boleh lebih awal dari tanggal mulai.
+     */
+    private function validateRange(Request $request): array
+    {
+        $rules = [
+            'tanggal_mulai' => ['nullable', 'date'],
+            'tanggal_akhir' => ['nullable', 'date'],
+        ];
+
+        if ($request->filled('tanggal_mulai')) {
+            $rules['tanggal_akhir'][] = 'after_or_equal:tanggal_mulai';
+        }
+
+        return $request->validate($rules);
     }
 }

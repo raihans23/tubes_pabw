@@ -5,3 +5,15 @@
 @media(max-width:900px){.sidebar{width:76px;padding:20px 10px}.brand{justify-content:center;padding:0 0 25px}.brand img{width:42px}.brand span,.side-caption,.nav-link:not(.active){font-size:0}.brand span,.user-chip>div:last-child,.logout-button{display:none}.nav-link{justify-content:center;padding:13px 5px}.nav-link span{font-size:19px}.sidebar-bottom{display:flex;justify-content:center}.user-chip{padding:0}.main-area{margin-left:76px}.topbar{padding:0 22px}.page-content{padding:24px 22px}.content-grid,.detail-grid,.settings-grid{grid-template-columns:1fr}.pos-layout{grid-template-columns:1fr}.cart-panel{position:static}.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.topbar{height:78px;padding:0 15px}.topbar h1{font-size:17px}.date-pill{display:none}.page-content{padding:19px 14px}.stat-grid,.compact-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat-card{padding:14px}.stat-value{font-size:20px}.welcome-row,.page-toolbar{align-items:flex-start;flex-direction:column}.welcome-row .button,.page-toolbar .button{align-self:stretch}.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:1fr}.field-full{grid-column:auto}.panel{padding:15px}.notification-card{align-items:flex-start;flex-wrap:wrap}.notification-card form{margin-left:54px}.inspection-footer{align-items:stretch;flex-direction:column}.login-card{padding:28px 24px}.receipt-panel{padding:18px}.filter-row>*{flex:1;min-width:120px!important}.filter-row button,.filter-row a{flex:0 0 auto}}
 @media print{body{background:#fff}.sidebar,.topbar,.page-toolbar,.no-print,.alert{display:none!important}.main-area{margin:0}.page-content{padding:0}.receipt-wrap{max-width:none}.receipt-panel{border:0;box-shadow:none}.receipt-panel .no-print{display:none}}
+
+/* Toggle lihat/sembunyikan password */
+.password-field{position:relative;display:flex;align-items:center;margin-top:6px}
+.form-stack .password-field input{margin-top:0;width:100%;padding-right:46px}
+.login-card .form-stack .password-field input{padding:13px 46px 13px 12px}
+.password-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;padding:0;border:0;border-radius:8px;background:transparent;color:#8a879b;display:grid;place-items:center;transition:background .18s,color .18s}
+.password-toggle:hover{background:#f2efff;color:#6c5ac9}
+.password-toggle:focus-visible{outline:2px solid #afa4f2;outline-offset:1px}
+.password-toggle svg{width:18px;height:18px;display:block}
+.password-toggle .icon-eye-off{display:none}
+.password-toggle[aria-pressed="true"] .icon-eye{display:none}
+.password-toggle[aria-pressed="true"] .icon-eye-off{display:block}

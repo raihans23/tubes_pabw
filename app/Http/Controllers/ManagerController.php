@@ -4,10 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-<<<<<<< HEAD
-=======
 use Illuminate\Support\Facades\Hash;
->>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ManagerController extends Controller
@@ -85,9 +82,8 @@ class ManagerController extends Controller
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
-<<<<<<< HEAD
-=======
-        // Menampilkan daftar pengguna
+
+    // Menampilkan daftar pengguna
     public function users(Request $request)
     {
         $rows = DB::table('users')
@@ -196,5 +192,4 @@ class ManagerController extends Controller
         return redirect()->route('manager.users')
             ->with('success', 'Status pengguna berhasil diubah.');
     }
->>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 }

@@ -276,11 +276,7 @@ Total: **40 route** untuk modul admin.
 
 | File | Isi |
 |---|---|
-<<<<<<< HEAD
 | `routes/api.php` | Registrasi seluruh route API (transaksi + admin + manager) |
-=======
-| `routes/api.php` | Registrasi seluruh route API (transaksi + admin) |
->>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 | `app/Http/Controllers/Api/Admin/*` | 8 controller (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, Stock) |
 | `app/Http/Requests/*` | 14 Form Request validasi admin |
 | `app/Http/Resources/*` | 8 API Resource (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, StockMovement) |
@@ -293,8 +289,7 @@ Total: **40 route** untuk modul admin.
 
 ```bash
 ./vendor/bin/phpunit --filter=AdminApiTest
-<<<<<<< HEAD
-./vendor/bin/phpunit                     # 36 tes, 285 assertion
+./vendor/bin/phpunit                     # 50 tes, 416 assertion
 ```
 
 ## REST API Modul Manager
@@ -347,14 +342,21 @@ Total: **21 route** untuk modul manager (15 route CRUD + 6 route monitoring/lapo
 | `app/Http/Resources/ManagerStockResource.php` | Resource monitoring stok gudang & kasir |
 | `app/Http/Resources/SalesReportResource.php` | Resource baris laporan penjualan |
 | `app/Http/Resources/ProductPerformanceResource.php` | Resource performa produk |
-| `tests/Feature/ManagerApiTest.php` | 8 tes / 76 assertion untuk seluruh endpoint manager |
+| `tests/Feature/ManagerApiTest.php` | 16 tes / 159 assertion untuk seluruh endpoint manager |
+| `tests/Feature/ManagerUserManagementTest.php` | 6 tes / 48 assertion untuk CRUD manajemen pengguna (web) |
+
+### Manajemen Pengguna (web)
+
+Selain API di atas, role manager memiliki halaman `/manager/users` untuk CRUD akun pengguna
+(tabel `users`): tambah pengguna, ubah data/role/password, serta aktif/nonaktifkan akun.
+Akun nonaktif tidak dapat login. Kolom `users.status` dibuat oleh migration
+`database/migrations/2026_12_26_101730_add_status_to_users_table.php` — jalankan
+`php artisan migrate` bila belum.
 
 ### Menjalankan tes
 
 ```bash
 ./vendor/bin/phpunit --filter=ManagerApiTest
-./vendor/bin/phpunit                     # 36 tes, 285 assertion
-=======
-./vendor/bin/phpunit                     # 28 tes, 209 assertion
->>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
+./vendor/bin/phpunit --filter=ManagerUserManagementTest
+./vendor/bin/phpunit                     # 50 tes, 416 assertion
 ```

@@ -69,6 +69,9 @@ class ManagerApiTest extends TestCase
             $table->string('status', 20)->default('AKTIF');
             $table->timestamp('created_at')->nullable();
             $table->timestamp('updated_at')->nullable();
+
+            $table->foreign('id_kategori')->references('id_kategori')->on('kategori');
+            $table->foreign('id_supplier')->references('id_supplier')->on('supplier');
         });
 
         Schema::create('stok_barang', function (Blueprint $table) {
@@ -163,6 +166,8 @@ class ManagerApiTest extends TestCase
             $table->decimal('harga', 12, 2);
             $table->decimal('harga_modal', 12, 2)->default(0);
             $table->decimal('subtotal', 12, 2);
+
+            $table->foreign('id_barang')->references('id_barang')->on('barang');
         });
     }
 
@@ -412,5 +417,157 @@ class ManagerApiTest extends TestCase
             ->assertJsonPath('data.0.total_terjual', 2)
             ->assertJsonPath('data.0.omzet', 48000)
             ->assertJsonPath('data.0.laba_kotor', 5400);
+    }
+
+    // --------------------------------------------------- edge case & validasi
+
+    public function test_semua_endpoint_tulis_manager_menolak_role_selain_manager(): void
+    {
+        $endpoints = [
+            ['postJson', '/api/v1/manager/products'],
+            ['putJson', '/api/v1/manager/products/1'],
+            ['deleteJson', '/api/v1/manager/products/1'],
+            ['postJson', '/api/v1/manager/categories'],
+            ['putJson', '/api/v1/manager/categories/1'],
+            ['deleteJson', '/api/v1/manager/categories/1'],
+            ['postJson', '/api/v1/manager/suppliers'],
+            ['putJson', '/api/v1/manager/suppliers/1'],
+            ['deleteJson', '/api/v1/manager/suppliers/1'],
+            ['putJson', '/api/v1/manager/stocks/1/adjust'],
+        ];
+
+        foreach ($endpoints as [$method, $url]) {
+            $this->admin()->{$method}($url, [])->assertStatus(403);
+            $this->kasir()->{$method}($url, [])->assertStatus(403);
+        }
+    }
+
+    public function test_manager_endpoint_404_untuk_data_tidak_ada(): void
+    {
+        $this->manager()->getJson('/api/v1/manager/products/9999')->assertStatus(404);
+        $this->manager()->patchJson('/api/v1/manager/products/9999', ['nama_barang' => 'X'])->assertStatus(404);
+        $this->manager()->deleteJson('/api/v1/manager/products/9999')->assertStatus(404);
+        $this->manager()->getJson('/api/v1/manager/categories/9999')->assertStatus(404);
+        $this->manager()->patchJson('/api/v1/manager/categories/9999', ['nama_kategori' => 'X'])->assertStatus(404);
+        $this->manager()->deleteJson('/api/v1/manager/categories/9999')->assertStatus(404);
+        $this->manager()->getJson('/api/v1/manager/suppliers/9999')->assertStatus(404);
+        $this->manager()->patchJson('/api/v1/manager/suppliers/9999', ['nama_supplier' => 'X'])->assertStatus(404);
+        $this->manager()->deleteJson('/api/v1/manager/suppliers/9999')->assertStatus(404);
+        $this->manager()->getJson('/api/v1/manager/stocks/9999')->assertStatus(404);
+        $this->manager()->putJson('/api/v1/manager/stocks/9999/adjust', ['jumlah_stok' => 1])->assertStatus(404);
+    }
+
+    public function test_validasi_products_categories_suppliers(): void
+    {
+        // product: field wajib & aturan harga
+        $this->manager()->postJson('/api/v1/manager/products', [])->assertStatus(422);
+        $this->manager()->postJson('/api/v1/manager/products', [
+            'nama_barang' => 'Rugi', 'sku' => 'RG001', 'id_kategori' => 1, 'id_supplier' => 1,
+            'harga_modal' => 5000, 'harga_jual' => 1000,
+        ])->assertStatus(422);
+
+        // SKU duplikat
+        $this->manager()->postJson('/api/v1/manager/products', [
+            'nama_barang' => 'Dup', 'sku' => 'SQ001', 'id_kategori' => 1, 'id_supplier' => 1,
+            'harga_modal' => 1000, 'harga_jual' => 2000,
+        ])->assertStatus(422);
+
+        // update parsial: harga jual di bawah harga modal ditolak
+        $this->manager()->patchJson('/api/v1/manager/products/1', ['harga_jual' => 10000])->assertStatus(422);
+        $this->manager()->patchJson('/api/v1/manager/products/1', ['harga_modal' => 30000])->assertStatus(422);
+
+        // category duplikat & field wajib
+        $this->manager()->postJson('/api/v1/manager/categories', ['nama_kategori' => 'Snack'])->assertStatus(422);
+        $this->manager()->postJson('/api/v1/manager/categories', [])->assertStatus(422);
+
+        // supplier email tidak valid & field wajib
+        $this->manager()->postJson('/api/v1/manager/suppliers', ['nama_supplier' => 'X', 'email' => 'bukan-email'])->assertStatus(422);
+        $this->manager()->postJson('/api/v1/manager/suppliers', [])->assertStatus(422);
+    }
+
+    public function test_manager_delete_data_terpakai_dinonaktifkan(): void
+    {
+        // Barang #1 dipakai detail_transaksi -> FK menolak delete -> NONAKTIF
+        $this->manager()->deleteJson('/api/v1/manager/products/1')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'NONAKTIF');
+        $this->assertDatabaseHas('barang', ['id_barang' => 1, 'status' => 'NONAKTIF']);
+
+        // Kategori #1 dipakai barang -> NONAKTIF
+        $this->manager()->deleteJson('/api/v1/manager/categories/1')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'NONAKTIF');
+        $this->assertDatabaseHas('kategori', ['id_kategori' => 1, 'status' => 'NONAKTIF']);
+
+        // Supplier #1 dipakai barang -> NONAKTIF
+        $this->manager()->deleteJson('/api/v1/manager/suppliers/1')
+            ->assertOk()
+            ->assertJsonPath('data.status', 'NONAKTIF');
+        $this->assertDatabaseHas('supplier', ['id_supplier' => 1, 'status' => 'NONAKTIF']);
+    }
+
+    public function test_manager_update_bisa_pakai_put_dan_patch(): void
+    {
+        $this->manager()->putJson('/api/v1/manager/products/2', ['nama_barang' => 'Pocari Baru'])
+            ->assertOk()->assertJsonPath('data.nama_barang', 'Pocari Baru');
+        $this->manager()->patchJson('/api/v1/manager/categories/1', ['deskripsi' => 'Camilan'])
+            ->assertOk()->assertJsonPath('data.deskripsi', 'Camilan');
+        $this->manager()->putJson('/api/v1/manager/suppliers/1', ['no_telp' => '08111'])
+            ->assertOk()->assertJsonPath('data.no_telp', '08111');
+    }
+
+    public function test_stock_adjust_no_change_dan_validasi(): void
+    {
+        // jumlah sama -> tidak membuat riwayat
+        $this->manager()->putJson('/api/v1/manager/stocks/1/adjust', ['jumlah_stok' => 10])
+            ->assertOk()
+            ->assertJsonPath('message', 'Jumlah stok tidak berubah.');
+        $this->assertDatabaseCount('riwayat_stok', 0);
+
+        // negatif, non-integer, dan kosong -> 422
+        $this->manager()->putJson('/api/v1/manager/stocks/1/adjust', ['jumlah_stok' => -5])->assertStatus(422);
+        $this->manager()->putJson('/api/v1/manager/stocks/1/adjust', ['jumlah_stok' => 'abc'])->assertStatus(422);
+        $this->manager()->putJson('/api/v1/manager/stocks/1/adjust', [])->assertStatus(422);
+    }
+
+    public function test_stock_movements_filter_dan_validasi_tanggal(): void
+    {
+        DB::table('riwayat_stok')->insert([
+            ['id_riwayat' => 1, 'id_barang' => 1, 'id_user' => self::MANAGER_ID, 'jenis' => 'PENYESUAIAN', 'lokasi' => 'GUDANG', 'jumlah' => 2, 'stok_sebelum' => 10, 'stok_sesudah' => 12, 'referensi_tabel' => 'stok_barang', 'referensi_id' => 1, 'keterangan' => 'A', 'tanggal' => now()->subDay()->toDateTimeString()],
+            ['id_riwayat' => 2, 'id_barang' => 2, 'id_user' => self::MANAGER_ID, 'jenis' => 'BARANG_MASUK', 'lokasi' => 'KASIR', 'jumlah' => 5, 'stok_sebelum' => 8, 'stok_sesudah' => 13, 'referensi_tabel' => 'barang_masuk', 'referensi_id' => 1, 'keterangan' => 'B', 'tanggal' => now()->toDateTimeString()],
+        ]);
+
+        $this->manager()->getJson('/api/v1/manager/stock-movements')
+            ->assertOk()->assertJsonPath('meta.total', 2);
+        $this->manager()->getJson('/api/v1/manager/stock-movements?jenis=barang_masuk')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id_riwayat', 2);
+        $this->manager()->getJson('/api/v1/manager/stock-movements?lokasi=GUDANG')
+            ->assertOk()->assertJsonPath('meta.total', 1);
+        $this->manager()->getJson('/api/v1/manager/stock-movements?id_barang=1')
+            ->assertOk()->assertJsonPath('meta.total', 1);
+        $this->manager()->getJson('/api/v1/manager/stock-movements?tanggal_mulai='.now()->toDateString())
+            ->assertOk()->assertJsonPath('meta.total', 1);
+
+        $this->manager()->getJson('/api/v1/manager/stock-movements?tanggal_mulai=2026-12-20&tanggal_akhir=2026-12-10')->assertStatus(422);
+        $this->manager()->getJson('/api/v1/manager/stock-movements?tanggal_mulai=bukan-tanggal')->assertStatus(422);
+    }
+
+    public function test_reports_rentang_tanggal_dan_validasi(): void
+    {
+        // rentang di luar data -> kosong
+        $this->manager()->getJson('/api/v1/manager/reports/sales?tanggal_mulai=2020-01-01&tanggal_akhir=2020-01-31')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0)
+            ->assertJsonPath('meta.summary.revenue', 0)
+            ->assertJsonPath('meta.summary.transactions', 0);
+
+        $this->manager()->getJson('/api/v1/manager/reports/performance?tanggal_mulai=2020-01-01&tanggal_akhir=2020-01-31')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        // tanggal akhir < tanggal mulai & format salah -> 422
+        $this->manager()->getJson('/api/v1/manager/reports/sales?tanggal_mulai=2026-12-20&tanggal_akhir=2026-12-10')->assertStatus(422);
+        $this->manager()->getJson('/api/v1/manager/reports/performance?tanggal_mulai=2026-12-20&tanggal_akhir=2026-12-10')->assertStatus(422);
+        $this->manager()->getJson('/api/v1/manager/reports/sales?tanggal_mulai=bukan-tanggal')->assertStatus(422);
     }
 }
