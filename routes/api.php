@@ -8,11 +8,14 @@ use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\Admin\PurchaseController as AdminPurchaseController;
 use App\Http\Controllers\Api\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Api\Admin\SupplierController as AdminSupplierController;
+<<<<<<< HEAD
 use App\Http\Controllers\Api\Manager\CategoryController as ManagerCategoryController;
 use App\Http\Controllers\Api\Manager\ProductController as ManagerProductController;
 use App\Http\Controllers\Api\Manager\ReportController as ManagerReportController;
 use App\Http\Controllers\Api\Manager\StockController as ManagerStockController;
 use App\Http\Controllers\Api\Manager\SupplierController as ManagerSupplierController;
+=======
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\TransactionItemController;
 use App\Http\Controllers\Api\TransactionPaymentController;
@@ -38,10 +41,13 @@ use Illuminate\Support\Facades\Route;
 |   - Transaksi (tulis): kasir saja (transaksi miliknya sendiri).
 |   - Modul Admin      : admin saja (CRUD penuh master data, persediaan,
 |                        pemesanan, dan penyesuaian stok).
+<<<<<<< HEAD
 |   - Modul Manager    : manager saja (CRUD penuh master data barang,
 |                        kategori, supplier + monitoring stok, riwayat
 |                        mutasi, penyesuaian stok, laporan penjualan, dan
 |                        performa produk).
+=======
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 |
 | Karena memakai cookie session, request tulis wajib menyertakan header
 | X-CSRF-TOKEN (token tersedia di <meta name="csrf-token"> halaman aplikasi).
@@ -136,6 +142,7 @@ Route::prefix('v1')->middleware(['api.auth'])->group(function () {
         Route::get('/stocks/movements', [AdminStockController::class, 'movements'])->name('stocks.movements');
         Route::put('/stocks/{id_stok}', [AdminStockController::class, 'adjust'])->whereNumber('id_stok')->name('stocks.adjust');
     });
+<<<<<<< HEAD
 
     // ----------------------------------------------------- Modul Manager (CRUD)
     Route::prefix('manager')->middleware(['api.role:manager'])->name('api.manager.')->group(function () {
@@ -170,4 +177,6 @@ Route::prefix('v1')->middleware(['api.auth'])->group(function () {
         Route::get('/reports/sales', [ManagerReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/performance', [ManagerReportController::class, 'performance'])->name('reports.performance');
     });
+=======
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 });

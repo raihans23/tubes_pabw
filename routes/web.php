@@ -54,7 +54,20 @@ Route::prefix('manager')->name('manager.')->middleware('role:manager')->group(fu
     Route::get('/history', [ManagerController::class, 'history'])->name('history');
     Route::get('/reports', [ManagerController::class, 'reports'])->name('reports');
     Route::get('/performance', [ManagerController::class, 'performance'])->name('performance');
+<<<<<<< HEAD
     Route::get('/export/{type}', [ManagerController::class, 'export'])->whereIn('type', ['sales', 'stock-history'])->name('export');
+=======
+    Route::get('/export/{type}', [ManagerController::class, 'export'])
+        ->whereIn('type', ['sales', 'stock-history'])
+        ->name('export');
+
+    // Manajemen Pengguna
+    Route::get('/users', [ManagerController::class, 'users'])->name('users');
+    Route::post('/users', [ManagerController::class, 'storeUser'])->name('users.store');
+    Route::put('/users/{id}', [ManagerController::class, 'updateUser'])->whereNumber('id')->name('users.update');
+    Route::patch('/users/{id}/status', [ManagerController::class, 'updateUserStatus'])->whereNumber('id')->name('users.status');
+
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings');
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->name('settings.profile');
     Route::put('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password');

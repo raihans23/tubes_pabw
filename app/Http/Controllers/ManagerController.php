@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+<<<<<<< HEAD
+=======
+use Illuminate\Support\Facades\Hash;
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ManagerController extends Controller
@@ -81,4 +85,116 @@ class ManagerController extends Controller
             fclose($out);
         }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+<<<<<<< HEAD
+=======
+        // Menampilkan daftar pengguna
+    public function users(Request $request)
+    {
+        $rows = DB::table('users')
+            ->select('id_user', 'nama', 'email', 'role', 'status', 'created_at')
+            ->when($request->filled('q'), function ($query) use ($request) {
+                $term = '%' . $request->q . '%';
+
+                $query->where(function ($sub) use ($term) {
+                    $sub->where('nama', 'like', $term)
+                        ->orWhere('email', 'like', $term);
+                });
+            })
+            ->when($request->filled('role'), function ($query) use ($request) {
+                $query->where('role', $request->role);
+            })
+            ->orderBy('nama')
+            ->paginate(10)
+            ->withQueryString();
+
+        $totalPengguna = DB::table('users')->count();
+        $penggunaAktif = DB::table('users')->where('status', 'aktif')->count();
+        $penggunaNonaktif = DB::table('users')->where('status', 'nonaktif')->count();
+
+        return view('manager.users', compact(
+            'rows',
+            'totalPengguna',
+            'penggunaAktif',
+            'penggunaNonaktif'
+        ));
+    }
+
+    // Menambahkan pengguna baru
+    public function storeUser(Request $request)
+    {
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role' => ['required', 'in:admin,manager,kasir'],
+        ]);
+
+        DB::table('users')->insert([
+            'nama' => $validated['nama'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
+            'status' => 'aktif',
+            'created_at' => now(),
+        ]);
+
+        return redirect()->route('manager.users')
+            ->with('success', 'Pengguna berhasil ditambahkan.');
+    }
+
+    // Mengedit data pengguna
+    public function updateUser(Request $request, int $id)
+    {
+        $user = DB::table('users')->where('id_user', $id)->first();
+
+        abort_if(!$user, 404);
+
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', 'unique:users,email,' . $id . ',id_user'],
+            'role' => ['required', 'in:admin,manager,kasir'],
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $data = [
+            'nama' => $validated['nama'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+        ];
+
+        if (!empty($validated['password'])) {
+            $data['password'] = Hash::make($validated['password']);
+        }
+
+        DB::table('users')
+            ->where('id_user', $id)
+            ->update($data);
+
+        return redirect()->route('manager.users')
+            ->with('success', 'Data pengguna berhasil diperbarui.');
+    }
+
+    // Mengaktifkan atau menonaktifkan pengguna
+    public function updateUserStatus(int $id)
+    {
+        $user = DB::table('users')->where('id_user', $id)->first();
+
+        abort_if(!$user, 404);
+
+        $currentUserId = session('auth_user.id_user');
+
+        if ((int) $currentUserId === (int) $id) {
+            return back()->with('error', 'Kamu tidak dapat menonaktifkan akun sendiri.');
+        }
+
+        $newStatus = $user->status === 'aktif' ? 'nonaktif' : 'aktif';
+
+        DB::table('users')
+            ->where('id_user', $id)
+            ->update(['status' => $newStatus]);
+
+        return redirect()->route('manager.users')
+            ->with('success', 'Status pengguna berhasil diubah.');
+    }
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 }

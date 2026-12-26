@@ -276,7 +276,11 @@ Total: **40 route** untuk modul admin.
 
 | File | Isi |
 |---|---|
+<<<<<<< HEAD
 | `routes/api.php` | Registrasi seluruh route API (transaksi + admin + manager) |
+=======
+| `routes/api.php` | Registrasi seluruh route API (transaksi + admin) |
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 | `app/Http/Controllers/Api/Admin/*` | 8 controller (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, Stock) |
 | `app/Http/Requests/*` | 14 Form Request validasi admin |
 | `app/Http/Resources/*` | 8 API Resource (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, StockMovement) |
@@ -289,6 +293,7 @@ Total: **40 route** untuk modul admin.
 
 ```bash
 ./vendor/bin/phpunit --filter=AdminApiTest
+<<<<<<< HEAD
 ./vendor/bin/phpunit                     # 36 tes, 285 assertion
 ```
 
@@ -349,4 +354,7 @@ Total: **21 route** untuk modul manager (15 route CRUD + 6 route monitoring/lapo
 ```bash
 ./vendor/bin/phpunit --filter=ManagerApiTest
 ./vendor/bin/phpunit                     # 36 tes, 285 assertion
+=======
+./vendor/bin/phpunit                     # 28 tes, 209 assertion
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 ```

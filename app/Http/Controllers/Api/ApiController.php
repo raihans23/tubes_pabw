@@ -102,20 +102,32 @@ abstract class ApiController extends Controller
     /**
      * Resource collection dengan meta pagination yang seragam.
      */
+<<<<<<< HEAD
     protected function paginated($paginator, $resourceClass, string $message = 'OK', array $extraMeta = []): JsonResponse
+=======
+    protected function paginated($paginator, $resourceClass, string $message = 'OK'): JsonResponse
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
     {
         return response()->json([
             'success' => true,
             'message' => $message,
             'data' => $resourceClass::collection($paginator->items())->resolve(),
+<<<<<<< HEAD
             'meta' => array_merge([
+=======
+            'meta' => [
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
                 'current_page' => $paginator->currentPage(),
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'last_page' => $paginator->lastPage(),
                 'from' => $paginator->firstItem(),
                 'to' => $paginator->lastItem(),
+<<<<<<< HEAD
             ], $extraMeta),
+=======
+            ],
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
         ]);
     }
 }

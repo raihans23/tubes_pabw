@@ -31,7 +31,10 @@
                 <a class="nav-link {{ request()->route('type') === 'distribution' ? 'active' : '' }}" href="{{ route('admin.stock.index', 'distribution') }}"><span>⇄</span> Distribusi Stok</a>
                 <a class="nav-link {{ request()->routeIs('admin.purchases.*') ? 'active' : '' }}" href="{{ route('admin.purchases.index') }}"><span>▧</span> Pemesanan & Pemeriksaan</a>
                 <div class="side-caption">LAINNYA</div>
+<<<<<<< HEAD
                 <a class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}"><span>♧</span> Notifikasi</a>
+=======
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
                 <a class="nav-link {{ request()->routeIs('admin.settings') ? 'active' : '' }}" href="{{ route('admin.settings') }}"><span>⚙</span> Pengaturan</a>
             @elseif(($signedUser['role'] ?? '') === 'manager')
                 <div class="side-caption">ANALISIS & MONITORING</div>
@@ -39,13 +42,23 @@
                 <a class="nav-link {{ request()->routeIs('manager.history') ? 'active' : '' }}" href="{{ route('manager.history') }}"><span>◷</span> Riwayat Stok</a>
                 <a class="nav-link {{ request()->routeIs('manager.reports') ? 'active' : '' }}" href="{{ route('manager.reports') }}"><span>▤</span> Laporan</a>
                 <a class="nav-link {{ request()->routeIs('manager.performance') ? 'active' : '' }}" href="{{ route('manager.performance') }}"><span>↗</span> Performa Produk</a>
+<<<<<<< HEAD
                 <a class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}"><span>♧</span> Notifikasi</a>
+=======
+                <a class="nav-link {{ request()->routeIs('manager.users') ? 'active' : '' }}"
+   href="{{ route('manager.users') }}">
+   <span>♙</span> Manajemen Pengguna
+</a>
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
                 <a class="nav-link {{ request()->routeIs('manager.settings') ? 'active' : '' }}" href="{{ route('manager.settings') }}"><span>⚙</span> Pengaturan</a>
             @else
                 <div class="side-caption">TRANSAKSI</div>
                 <a class="nav-link {{ request()->routeIs('kasir.pos') ? 'active' : '' }}" href="{{ route('kasir.pos') }}"><span>▣</span> POS / Penjualan</a>
                 <a class="nav-link {{ request()->routeIs('kasir.history*') ? 'active' : '' }}" href="{{ route('kasir.history') }}"><span>◷</span> Riwayat Transaksi</a>
+<<<<<<< HEAD
                 <a class="nav-link {{ request()->routeIs('notifications.*') ? 'active' : '' }}" href="{{ route('notifications.index') }}"><span>♧</span> Notifikasi</a>
+=======
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
             @endif
         </nav>
         <div class="sidebar-bottom">

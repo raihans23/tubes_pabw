@@ -28,10 +28,23 @@ class AuthController extends Controller
         $user = DB::table('users')->where('email', $credentials['email'])->first();
 
         if (!$user || !Hash::check($credentials['password'], $user->password)) {
+<<<<<<< HEAD
             throw ValidationException::withMessages([
                 'email' => 'Email atau password yang Anda masukkan tidak sesuai.',
             ]);
         }
+=======
+    throw ValidationException::withMessages([
+        'email' => 'Email atau password yang Anda masukkan tidak sesuai.',
+    ]);
+}
+
+if (($user->status ?? 'aktif') !== 'aktif') {
+    throw ValidationException::withMessages([
+        'email' => 'Akun Anda sedang dinonaktifkan. Silakan hubungi administrator.',
+    ]);
+}
+>>>>>>> a39148c6902fc91b5ca22ecb8da50ab5f19abc0d
 
         $request->session()->regenerate();
         $request->session()->put('auth_user', [
