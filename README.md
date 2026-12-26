@@ -276,7 +276,7 @@ Total: **40 route** untuk modul admin.
 
 | File | Isi |
 |---|---|
-| `routes/api.php` | Registrasi seluruh route API (transaksi + admin) |
+| `routes/api.php` | Registrasi seluruh route API (transaksi + admin + manager) |
 | `app/Http/Controllers/Api/Admin/*` | 8 controller (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, Stock) |
 | `app/Http/Requests/*` | 14 Form Request validasi admin |
 | `app/Http/Resources/*` | 8 API Resource (Product, Category, Supplier, IncomingStock, OutgoingStock, Distribution, Purchase, StockMovement) |
@@ -289,5 +289,64 @@ Total: **40 route** untuk modul admin.
 
 ```bash
 ./vendor/bin/phpunit --filter=AdminApiTest
-./vendor/bin/phpunit                     # 28 tes, 209 assertion
+./vendor/bin/phpunit                     # 36 tes, 285 assertion
+```
+
+## REST API Modul Manager
+
+Sebelumnya modul Manager hanya tersedia lewat halaman web `/manager/...` (query langsung di `ManagerController`, tanpa API). Sekarang seluruh modul Manager juga punya REST API dengan **CRUD lengkap** di bawah prefix `/api/v1/manager` dan **hanya bisa diakses role `manager`** (admin & kasir → `403`).
+
+Minimal **3 resource CRUD penuh** (Create, Read, Update, Delete):
+
+| Resource | Endpoint | Tabel |
+|---|---|---|
+| Barang | `/api/v1/manager/products` | `barang` |
+| Kategori | `/api/v1/manager/categories` | `kategori` |
+| Supplier | `/api/v1/manager/suppliers` | `supplier` |
+
+Masing-masing: `GET` (list + filter), `POST`, `GET /{id}`, `PUT|PATCH /{id}`, `DELETE /{id}`. Aturan validasi & penonaktifan data yang masih direferensikan sama dengan modul admin (memakai Form Request dan API Resource yang sama).
+
+### Monitoring, penyesuaian stok, dan laporan
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| `GET` | `/api/v1/manager/stocks` | Monitoring stok per barang (gudang & kasir) + total gudang/kasir di `meta` |
+| `GET` | `/api/v1/manager/stocks/{id_barang}` | Detail stok satu barang |
+| `GET` | `/api/v1/manager/stock-movements` | Riwayat mutasi stok (filter `id_barang`, `jenis`, `lokasi`, `tanggal_mulai`, `tanggal_akhir`) |
+| `PUT` | `/api/v1/manager/stocks/{id_stok}/adjust` | Penyesuaian stok / stock opname oleh manager (dicatat `PENYESUAIAN`) |
+| `GET` | `/api/v1/manager/reports/sales` | Laporan penjualan + ringkasan (`revenue`, `transactions`, `incoming`, `outgoing`, `distributed`) |
+| `GET` | `/api/v1/manager/reports/performance` | Performa produk (unit terjual, omzet, estimasi laba kotor) |
+
+### Ringkasan route
+
+```
+GET|HEAD  /api/v1/manager/products            POST /api/v1/manager/products
+GET|HEAD  /api/v1/manager/products/{id}       PUT|PATCH /api/v1/manager/products/{id}       DELETE /api/v1/manager/products/{id}
+GET|HEAD  /api/v1/manager/categories          POST /api/v1/manager/categories
+GET|HEAD  /api/v1/manager/categories/{id}     PUT|PATCH /api/v1/manager/categories/{id}     DELETE /api/v1/manager/categories/{id}
+GET|HEAD  /api/v1/manager/suppliers           POST /api/v1/manager/suppliers
+GET|HEAD  /api/v1/manager/suppliers/{id}      PUT|PATCH /api/v1/manager/suppliers/{id}      DELETE /api/v1/manager/suppliers/{id}
+GET|HEAD  /api/v1/manager/stocks              GET /api/v1/manager/stock-movements
+GET|HEAD  /api/v1/manager/stocks/{id_barang}  PUT /api/v1/manager/stocks/{id_stok}/adjust
+GET|HEAD  /api/v1/manager/reports/sales       GET /api/v1/manager/reports/performance
+```
+
+Total: **21 route** untuk modul manager (15 route CRUD + 6 route monitoring/laporan).
+
+### File utama
+
+| File | Isi |
+|---|---|
+| `routes/api.php` | Registrasi route API (transaksi + admin + manager) |
+| `app/Http/Controllers/Api/Manager/*` | 5 controller (Product, Category, Supplier, Stock, Report) |
+| `app/Http/Resources/ManagerStockResource.php` | Resource monitoring stok gudang & kasir |
+| `app/Http/Resources/SalesReportResource.php` | Resource baris laporan penjualan |
+| `app/Http/Resources/ProductPerformanceResource.php` | Resource performa produk |
+| `tests/Feature/ManagerApiTest.php` | 8 tes / 76 assertion untuk seluruh endpoint manager |
+
+### Menjalankan tes
+
+```bash
+./vendor/bin/phpunit --filter=ManagerApiTest
+./vendor/bin/phpunit                     # 36 tes, 285 assertion
 ```

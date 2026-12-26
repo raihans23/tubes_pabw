@@ -8,6 +8,11 @@ use App\Http\Controllers\Api\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Api\Admin\PurchaseController as AdminPurchaseController;
 use App\Http\Controllers\Api\Admin\StockController as AdminStockController;
 use App\Http\Controllers\Api\Admin\SupplierController as AdminSupplierController;
+use App\Http\Controllers\Api\Manager\CategoryController as ManagerCategoryController;
+use App\Http\Controllers\Api\Manager\ProductController as ManagerProductController;
+use App\Http\Controllers\Api\Manager\ReportController as ManagerReportController;
+use App\Http\Controllers\Api\Manager\StockController as ManagerStockController;
+use App\Http\Controllers\Api\Manager\SupplierController as ManagerSupplierController;
 use App\Http\Controllers\Api\TransactionController;
 use App\Http\Controllers\Api\TransactionItemController;
 use App\Http\Controllers\Api\TransactionPaymentController;
@@ -33,6 +38,10 @@ use Illuminate\Support\Facades\Route;
 |   - Transaksi (tulis): kasir saja (transaksi miliknya sendiri).
 |   - Modul Admin      : admin saja (CRUD penuh master data, persediaan,
 |                        pemesanan, dan penyesuaian stok).
+|   - Modul Manager    : manager saja (CRUD penuh master data barang,
+|                        kategori, supplier + monitoring stok, riwayat
+|                        mutasi, penyesuaian stok, laporan penjualan, dan
+|                        performa produk).
 |
 | Karena memakai cookie session, request tulis wajib menyertakan header
 | X-CSRF-TOKEN (token tersedia di <meta name="csrf-token"> halaman aplikasi).
@@ -126,5 +135,39 @@ Route::prefix('v1')->middleware(['api.auth'])->group(function () {
         Route::get('/stocks', [AdminStockController::class, 'index'])->name('stocks.index');
         Route::get('/stocks/movements', [AdminStockController::class, 'movements'])->name('stocks.movements');
         Route::put('/stocks/{id_stok}', [AdminStockController::class, 'adjust'])->whereNumber('id_stok')->name('stocks.adjust');
+    });
+
+    // ----------------------------------------------------- Modul Manager (CRUD)
+    Route::prefix('manager')->middleware(['api.role:manager'])->name('api.manager.')->group(function () {
+        // Master data — Barang (CRUD lengkap)
+        Route::get('/products', [ManagerProductController::class, 'index'])->name('products.index');
+        Route::post('/products', [ManagerProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{id}', [ManagerProductController::class, 'show'])->whereNumber('id')->name('products.show');
+        Route::match(['put', 'patch'], '/products/{id}', [ManagerProductController::class, 'update'])->whereNumber('id')->name('products.update');
+        Route::delete('/products/{id}', [ManagerProductController::class, 'destroy'])->whereNumber('id')->name('products.destroy');
+
+        // Master data — Kategori (CRUD lengkap)
+        Route::get('/categories', [ManagerCategoryController::class, 'index'])->name('categories.index');
+        Route::post('/categories', [ManagerCategoryController::class, 'store'])->name('categories.store');
+        Route::get('/categories/{id}', [ManagerCategoryController::class, 'show'])->whereNumber('id')->name('categories.show');
+        Route::match(['put', 'patch'], '/categories/{id}', [ManagerCategoryController::class, 'update'])->whereNumber('id')->name('categories.update');
+        Route::delete('/categories/{id}', [ManagerCategoryController::class, 'destroy'])->whereNumber('id')->name('categories.destroy');
+
+        // Master data — Supplier (CRUD lengkap)
+        Route::get('/suppliers', [ManagerSupplierController::class, 'index'])->name('suppliers.index');
+        Route::post('/suppliers', [ManagerSupplierController::class, 'store'])->name('suppliers.store');
+        Route::get('/suppliers/{id}', [ManagerSupplierController::class, 'show'])->whereNumber('id')->name('suppliers.show');
+        Route::match(['put', 'patch'], '/suppliers/{id}', [ManagerSupplierController::class, 'update'])->whereNumber('id')->name('suppliers.update');
+        Route::delete('/suppliers/{id}', [ManagerSupplierController::class, 'destroy'])->whereNumber('id')->name('suppliers.destroy');
+
+        // Monitoring stok, riwayat mutasi, dan penyesuaian stok
+        Route::get('/stocks', [ManagerStockController::class, 'index'])->name('stocks.index');
+        Route::get('/stock-movements', [ManagerStockController::class, 'movements'])->name('stocks.movements');
+        Route::get('/stocks/{id_barang}', [ManagerStockController::class, 'show'])->whereNumber('id_barang')->name('stocks.show');
+        Route::put('/stocks/{id_stok}/adjust', [ManagerStockController::class, 'adjust'])->whereNumber('id_stok')->name('stocks.adjust');
+
+        // Laporan penjualan & performa produk
+        Route::get('/reports/sales', [ManagerReportController::class, 'sales'])->name('reports.sales');
+        Route::get('/reports/performance', [ManagerReportController::class, 'performance'])->name('reports.performance');
     });
 });
