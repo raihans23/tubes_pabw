@@ -1,0 +1,22 @@
+@extends('layouts.app')
+@php($isEdit = (bool) $record)
+@section('title', ($isEdit ? 'Edit ' : 'Tambah ').$config['title'])
+@section('heading', ($isEdit ? 'Edit ' : 'Tambah ').$config['title'])
+@section('content')
+<div class="page-toolbar"><p>Lengkapi informasi data master di bawah ini.</p><a class="button button-light" href="{{ route('admin.catalog.index',$resource) }}">← Kembali</a></div>
+<section class="panel form-panel"><form method="POST" enctype="multipart/form-data" action="{{ $isEdit ? route('admin.catalog.update',[$resource,$record->{$config['key']}]) : route('admin.catalog.store',$resource) }}">
+    @csrf @if($isEdit) @method('PUT') @endif
+    @if($resource === 'products')
+        <div class="form-grid"><div class="field"><label>Nama Barang *</label><input name="nama_barang" value="{{ old('nama_barang',$record->nama_barang ?? '') }}" required></div><div class="field"><label>SKU *</label><input name="sku" value="{{ old('sku',$record->sku ?? '') }}" required></div>
+        <div class="field"><label>Kategori *</label><select name="id_kategori" required><option value="">Pilih kategori</option>@foreach($categories as $item)<option value="{{ $item->id_kategori }}" @selected(old('id_kategori',$record->id_kategori ?? '') == $item->id_kategori)>{{ $item->nama_kategori }}</option>@endforeach</select></div>
+        <div class="field"><label>Supplier Utama *</label><select name="id_supplier" required><option value="">Pilih supplier</option>@foreach($suppliers as $item)<option value="{{ $item->id_supplier }}" @selected(old('id_supplier',$record->id_supplier ?? '') == $item->id_supplier)>{{ $item->nama_supplier }}</option>@endforeach</select></div>
+        <div class="field"><label>Harga Modal *</label><input type="number" min="0" step="0.01" name="harga_modal" value="{{ old('harga_modal',$record->harga_modal ?? '0') }}" required></div><div class="field"><label>Harga Jual *</label><input type="number" min="0" step="0.01" name="harga_jual" value="{{ old('harga_jual',$record->harga_jual ?? '') }}" required></div>
+        <div class="field"><label>Status</label><select name="status"><option value="AKTIF" @selected(old('status',$record->status ?? 'AKTIF') === 'AKTIF')>Aktif</option><option value="NONAKTIF" @selected(old('status',$record->status ?? '') === 'NONAKTIF')>Nonaktif</option></select></div><div class="field"><label>Foto Produk</label><input type="file" name="foto" accept="image/*"><small>Format JPG, PNG, WebP. Maksimal 3 MB.</small></div></div>
+    @elseif($resource === 'categories')
+        <div class="form-grid"><div class="field"><label>Nama Kategori *</label><input name="nama_kategori" value="{{ old('nama_kategori',$record->nama_kategori ?? '') }}" required></div><div class="field"><label>Status</label><select name="status"><option value="AKTIF" @selected(old('status',$record->status ?? 'AKTIF') === 'AKTIF')>Aktif</option><option value="NONAKTIF" @selected(old('status',$record->status ?? '') === 'NONAKTIF')>Nonaktif</option></select></div><div class="field field-full"><label>Deskripsi</label><textarea name="deskripsi" rows="4">{{ old('deskripsi',$record->deskripsi ?? '') }}</textarea></div><div class="field"><label>Foto Kategori</label><input type="file" name="foto" accept="image/*"><small>Format JPG, PNG, WebP. Maksimal 3 MB.</small></div></div>
+    @else
+        <div class="form-grid"><div class="field"><label>Nama Supplier *</label><input name="nama_supplier" value="{{ old('nama_supplier',$record->nama_supplier ?? '') }}" required></div><div class="field"><label>Nomor Telepon</label><input name="no_telp" value="{{ old('no_telp',$record->no_telp ?? '') }}"></div><div class="field"><label>Email</label><input type="email" name="email" value="{{ old('email',$record->email ?? '') }}"></div><div class="field"><label>Status</label><select name="status"><option value="AKTIF" @selected(old('status',$record->status ?? 'AKTIF') === 'AKTIF')>Aktif</option><option value="NONAKTIF" @selected(old('status',$record->status ?? '') === 'NONAKTIF')>Nonaktif</option></select></div><div class="field field-full"><label>Alamat</label><textarea name="alamat" rows="4">{{ old('alamat',$record->alamat ?? '') }}</textarea></div></div>
+    @endif
+    <div class="form-actions"><a class="button button-light" href="{{ route('admin.catalog.index',$resource) }}">Batal</a><button class="button button-primary" type="submit">{{ $isEdit ? 'Simpan Perubahan' : 'Simpan Data' }}</button></div>
+</form></section>
+@endsection

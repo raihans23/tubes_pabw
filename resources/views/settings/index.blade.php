@@ -1,0 +1,8 @@
+@extends('layouts.app')
+@section('title', 'Pengaturan Akun')
+@section('heading', 'Pengaturan Akun')
+@section('content')
+<div class="page-toolbar"><p>Perbarui identitas akun dan keamanan password Anda.</p></div>
+<div class="settings-grid"><section class="panel form-panel"><div class="panel-heading"><div><h3>Informasi Profil</h3><p>Perubahan email berlaku untuk login berikutnya.</p></div></div><form method="POST" action="{{ route(session('auth_user.role').'.settings.profile') }}">@csrf @method('PUT')<div class="form-stack"><div class="field"><label>Nama Lengkap</label><input name="nama" value="{{ old('nama',$user->nama) }}" required></div><div class="field"><label>Email</label><input type="email" name="email" value="{{ old('email',$user->email) }}" required></div><div class="field"><label>Role</label><input value="{{ ucfirst($user->role) }}" disabled></div><button class="button button-primary" type="submit">Simpan Profil</button></div></form></section>
+<section class="panel form-panel"><div class="panel-heading"><div><h3>Ubah Password</h3><p>Gunakan password minimal 8 karakter.</p></div></div><form method="POST" action="{{ route(session('auth_user.role').'.settings.password') }}">@csrf @method('PUT')<div class="form-stack"><div class="field"><label>Password Saat Ini</label><input type="password" name="password_lama" required></div><div class="field"><label>Password Baru</label><input type="password" name="password_baru" required></div><div class="field"><label>Konfirmasi Password Baru</label><input type="password" name="password_baru_confirmation" required></div><button class="button button-primary" type="submit">Perbarui Password</button></div></form></section></div>
+@endsection

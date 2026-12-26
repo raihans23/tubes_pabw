@@ -1,0 +1,22 @@
+@extends('layouts.app')
+@section('title', $config['title'])
+@section('heading', $config['title'])
+@section('content')
+<div class="page-toolbar"><div><p>Kelola data master TransiStock secara terpusat.</p></div><a class="button button-primary" href="{{ route('admin.catalog.create',$resource) }}">＋ Tambah {{ $resource === 'products' ? 'Barang' : ($resource === 'categories' ? 'Kategori' : 'Supplier') }}</a></div>
+<section class="panel">
+    <div class="panel-heading"><div><h3>Daftar {{ $config['title'] }}</h3><p>{{ $rows->total() }} data terdaftar</p></div></div>
+    <div class="table-wrap"><table>
+        @if($resource === 'products')
+            <thead><tr><th>Barang</th><th>SKU</th><th>Kategori</th><th>Supplier</th><th>Harga Modal</th><th>Harga Jual</th><th>Stok G / K</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+            @forelse($rows as $row)<tr><td><div class="product-cell">@if($row->foto)<img class="table-product-image" src="{{ str_starts_with($row->foto,'barang/') ? \Illuminate\Support\Facades\Storage::url($row->foto) : asset('storage/barang/'.$row->foto) }}" alt="">@else<div class="table-product-placeholder">▣</div>@endif<strong>{{ $row->nama_barang }}</strong></div></td><td>{{ $row->sku }}</td><td>{{ $row->nama_kategori }}</td><td>{{ $row->nama_supplier }}</td><td>Rp {{ number_format($row->harga_modal,0,',','.') }}</td><td>Rp {{ number_format($row->harga_jual,0,',','.') }}</td><td><span class="stock-count">{{ $row->stok_gudang }}</span> / <span class="stock-count">{{ $row->stok_kasir }}</span></td><td><span class="tag {{ $row->status === 'AKTIF' ? 'tag-success' : 'tag-muted' }}">{{ $row->status }}</span></td><td><div class="action-row"><a class="button button-small button-soft" href="{{ route('admin.catalog.edit',[$resource,$row->id_barang]) }}">Edit</a><form method="POST" action="{{ route('admin.catalog.destroy',[$resource,$row->id_barang]) }}" onsubmit="return confirm('Hapus/nonaktifkan barang ini?')">@csrf @method('DELETE')<button class="button button-small button-danger-soft" type="submit">Hapus</button></form></div></td></tr>@empty<tr><td colspan="9" class="empty-state">Belum ada barang.</td></tr>@endforelse
+        @elseif($resource === 'categories')
+            <thead><tr><th>Nama Kategori</th><th>Deskripsi</th><th>Status</th><th>Dibuat</th><th>Aksi</th></tr></thead><tbody>
+            @forelse($rows as $row)<tr><td><strong>{{ $row->nama_kategori }}</strong></td><td class="description-cell">{{ $row->deskripsi ?: '-' }}</td><td><span class="tag {{ $row->status === 'AKTIF' ? 'tag-success' : 'tag-muted' }}">{{ $row->status }}</span></td><td>{{ \Carbon\Carbon::parse($row->created_at)->format('d/m/Y') }}</td><td><div class="action-row"><a class="button button-small button-soft" href="{{ route('admin.catalog.edit',[$resource,$row->id_kategori]) }}">Edit</a><form method="POST" action="{{ route('admin.catalog.destroy',[$resource,$row->id_kategori]) }}" onsubmit="return confirm('Hapus/nonaktifkan kategori ini?')">@csrf @method('DELETE')<button class="button button-small button-danger-soft" type="submit">Hapus</button></form></div></td></tr>@empty<tr><td colspan="5" class="empty-state">Belum ada kategori.</td></tr>@endforelse
+        @else
+            <thead><tr><th>Nama Supplier</th><th>Kontak</th><th>Email</th><th>Alamat</th><th>Status</th><th>Aksi</th></tr></thead><tbody>
+            @forelse($rows as $row)<tr><td><strong>{{ $row->nama_supplier }}</strong></td><td>{{ $row->no_telp ?: '-' }}</td><td>{{ $row->email ?: '-' }}</td><td class="description-cell">{{ $row->alamat ?: '-' }}</td><td><span class="tag {{ $row->status === 'AKTIF' ? 'tag-success' : 'tag-muted' }}">{{ $row->status }}</span></td><td><div class="action-row"><a class="button button-small button-soft" href="{{ route('admin.suppliers.history',$row->id_supplier) }}">Riwayat</a><a class="button button-small button-soft" href="{{ route('admin.catalog.edit',[$resource,$row->id_supplier]) }}">Edit</a><form method="POST" action="{{ route('admin.catalog.destroy',[$resource,$row->id_supplier]) }}" onsubmit="return confirm('Hapus/nonaktifkan supplier ini?')">@csrf @method('DELETE')<button class="button button-small button-danger-soft" type="submit">Hapus</button></form></div></td></tr>@empty<tr><td colspan="6" class="empty-state">Belum ada supplier.</td></tr>@endforelse
+        @endif
+        </tbody></table></div>
+    <div class="pagination-wrap">{{ $rows->links() }}</div>
+</section>
+@endsection
